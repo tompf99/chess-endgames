@@ -93,8 +93,11 @@ const GENERATORS = [
     id: "qvp", level: 3, concept: "Queen vs pawn on the seventh",
     make() {
       const pf = rnd(0, 7);
+      const drawish = [0, 2, 5, 7].includes(pf); // rook and bishop pawns
       return { pieces: [P("K", anySquare()), P("Q", anySquare()), P("k", near(pf, 0, 2)), P("p", { f: pf, r: 1 })], stm: pick(["w", "b"]),
-        note: "A queen usually beats a pawn on the seventh, but a rook or bishop pawn with its king nearby can draw." };
+        expect: drawish ? null : "win",
+        note: drawish ? "With a rook or bishop pawn on the seventh and its king nearby, the defender can sometimes draw; otherwise the queen wins."
+                      : "A queen beats a knight or central pawn on the seventh." };
     },
   },
   {
@@ -105,15 +108,16 @@ const GENERATORS = [
     },
   },
   {
-    id: "philidor", level: 4, concept: "Philidor position",
+    id: "philidor", level: 4, concept: "Rook and pawn vs rook",
     make() {
       const pf = rnd(2, 5), passive = Math.random() < 0.6;
       const wk = { f: pf + rnd(-1, 1), r: rnd(3, 4) };
       const bk = { f: pf + rnd(-1, 1), r: 7 };
-      const br = passive ? { f: rnd(0, 7), r: 5 } : anySquare();
-      return { pieces: [P("K", wk), P("R", anySquare()), P("P", { f: pf, r: 4 }), P("k", bk), P("r", br)], stm: "w", expect: passive ? "draw" : "win",
+      let br = { f: rnd(0, 7), r: 5 };
+      while (!passive && br.r === 5) br = anySquare();
+      return { pieces: [P("K", wk), P("R", anySquare()), P("P", { f: pf, r: 4 }), P("k", bk), P("r", br)], stm: "w", expect: passive ? "draw" : null, concept: passive ? "Philidor position" : undefined,
         note: passive ? "Black keeps the rook on the sixth rank (the Philidor defence), which holds the draw until the pawn advances."
-                      : "Black's rook is not on the sixth rank, so the Philidor defence may not apply." };
+                      : "Black's rook is not on the sixth rank, so this is not the Philidor set-up; the exact placement decides." };
     },
   },
   {
