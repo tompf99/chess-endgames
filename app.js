@@ -41,10 +41,11 @@ const MASTER_RUN = 5, REST_CARDS = 100;
 const stats = JSON.parse(localStorage.stats || '{"cards":0,"types":{}}');
 const typeKey = p => (p.id === "book" ? "book:" + p.concept : p.id);
 const resting = key => { const t = stats.types[key]; return !!t && t.run >= MASTER_RUN && stats.cards < t.hideUntil; };
-function recordAttempt(p, correct) {
+function recordAttempt(p, correct, ms) {
   stats.cards++;
-  const t = stats.types[typeKey(p)] ||= { attempts: 0, correct: 0, run: 0, hideUntil: 0 };
+  const t = stats.types[typeKey(p)] ||= { attempts: 0, correct: 0, run: 0, hideUntil: 0, totalMs: 0 };
   t.attempts++;
+  t.totalMs = (t.totalMs || 0) + ms;
   if (correct) { t.correct++; t.run++; } else t.run = 0;
   if (t.run >= MASTER_RUN) t.hideUntil = stats.cards + REST_CARDS;
   localStorage.stats = JSON.stringify(stats);
@@ -109,6 +110,7 @@ async function showPosition() {
     const pos = await newPosition();
     if (token !== state.token) return;
     state.current = pos;
+    state.shownAt = performance.now();
     renderBoard(pos.fen);
     $("turn").textContent = `${pos.stm === "w" ? "White" : "Black"} to move`;
     $("answers").classList.remove("locked");
@@ -155,14 +157,15 @@ function answer(choice) {
     state.streak = 0;
     if (state.level > 1) state.level--;
   }
-  const t = recordAttempt(p, correct);
+  const ms = Math.round(performance.now() - state.shownAt);
+  const t = recordAttempt(p, correct, ms);
   $("verdict").textContent = correct ? "Correct!" : "Not quite.";
   $("verdict").className = correct ? "ok" : "bad";
   const { color, url } = lichessUrl(p);
   const holds = !p.expect || (p.expect === "draw") === (p.result === "draw");
   const tag = p.ending && holds ? `Ending #${p.ending}, ${ENDINGS[p.ending]}` : p.concept;
   const why = holds ? p.note : "The usual rule of thumb for this idea doesn't decide it here: the exact placement of the pieces matters.";
-  $("detail").textContent = `${tag}: ${p.result === "draw" ? "a draw" : LABEL[p.result]} (Lichess tablebase). ${why} [This type: ${t.correct}/${t.attempts} correct, ${t.run} in a row${t.run >= MASTER_RUN ? ", resting for 100 cards" : ""}]`;
+  $("detail").textContent = `${tag}: ${p.result === "draw" ? "a draw" : LABEL[p.result]} (Lichess tablebase). ${why} [This type: ${t.correct}/${t.attempts} correct, ${t.run} in a row, this answer ${(ms / 1000).toFixed(1)}s, average ${(t.totalMs / t.attempts / 1000).toFixed(1)}s${t.run >= MASTER_RUN ? ", resting for 100 cards" : ""}]`;
   $("lichess").href = url;
   $("lichess").textContent = `Play as ${color === "white" ? "White" : "Black"}`;
   $("feedback").hidden = false;
