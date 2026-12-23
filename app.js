@@ -44,6 +44,12 @@ function pickGenerator() {
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
+// Only trust explicit numbering such as "12." or "#12" at the start of a chapter title.
+function bookEnding(title) {
+  const m = title.match(/^\s*#?(\d{1,3})\b(?!\s*[-\/]\s*\d)/);
+  return m && ENDINGS[+m[1]] ? +m[1] : undefined;
+}
+
 // Generate a position from a rule, then ask the tablebase for the true result.
 async function newBookPosition() {
   const easier = state.level > 1 && Math.random() < 0.4;
@@ -55,7 +61,7 @@ async function newBookPosition() {
     const result = await Chess.tablebaseResult(entry.fen);
     if (!result) continue;
     const { board, stm } = Chess.fromFen(entry.fen);
-    return { board, stm, fen: entry.fen, result, concept: entry.title, id: "book",
+    return { board, stm, fen: entry.fen, result, concept: entry.title, id: "book", ending: bookEnding(entry.title),
       note: "Starting position from a Lichess study of the book 100 Endgames You Must Know." };
   }
   return null;
@@ -137,7 +143,8 @@ function answer(choice) {
   const { color, url } = lichessUrl(p);
   const holds = !p.expect || (p.expect === "draw") === (p.result === "draw");
   const why = holds ? p.note : "The usual rule of thumb for this idea doesn't decide it here: the exact placement of the pieces matters.";
-  $("detail").textContent = `${p.concept}: ${p.result === "draw" ? "a draw" : LABEL[p.result]} (Lichess tablebase). ${why}`;
+  const tag = p.ending ? `Ending #${p.ending}, ${ENDINGS[p.ending]}` : p.concept;
+  $("detail").textContent = `${tag}: ${p.result === "draw" ? "a draw" : LABEL[p.result]} (Lichess tablebase). ${why}`;
   $("lichess").href = url;
   $("lichess").textContent = `Play as ${color === "white" ? "White" : "Black"}`;
   $("feedback").hidden = false;

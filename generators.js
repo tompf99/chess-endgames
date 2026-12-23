@@ -95,7 +95,7 @@ const GENERATORS = [
       const pf = rnd(0, 7);
       const drawish = [0, 2, 5, 7].includes(pf); // rook and bishop pawns
       return { pieces: [P("K", anySquare()), P("Q", anySquare()), P("k", near(pf, 0, 2)), P("p", { f: pf, r: 1 })], stm: pick(["w", "b"]),
-        expect: drawish ? null : "win",
+        expect: drawish ? null : "win", ending: pf === 0 || pf === 7 ? 17 : drawish ? 18 : 16,
         note: drawish ? "With a rook or bishop pawn on the seventh and its king nearby, the defender can sometimes draw; otherwise the queen wins."
                       : "A queen beats a knight or central pawn on the seventh." };
     },
@@ -115,7 +115,7 @@ const GENERATORS = [
       const bk = { f: pf + rnd(-1, 1), r: 7 };
       let br = { f: rnd(0, 7), r: 5 };
       while (!passive && br.r === 5) br = anySquare();
-      return { pieces: [P("K", wk), P("R", anySquare()), P("P", { f: pf, r: 4 }), P("k", bk), P("r", br)], stm: "w", expect: passive ? "draw" : null, concept: passive ? "Philidor position" : undefined,
+      return { pieces: [P("K", wk), P("R", anySquare()), P("P", { f: pf, r: 4 }), P("k", bk), P("r", br)], stm: "w", expect: passive ? "draw" : null, concept: passive ? "Philidor position" : undefined, ending: passive ? 52 : undefined,
         note: passive ? "Black keeps the rook on the sixth rank (the Philidor defence), which holds the draw until the pawn advances."
                       : "Black's rook is not on the sixth rank, so this is not the Philidor set-up; the exact placement decides." };
     },
@@ -128,7 +128,7 @@ const GENERATORS = [
       const bkf = cut ? pf - side * rnd(2, 3) : pf - side;
       const pieces = [P("K", wk), P("R", anySquare()), P("P", { f: pf, r: 6 }), P("k", { f: bkf, r: 7 }), P("r", anySquare())];
       if (front && cut) {
-        return { pieces, stm: "w", expect: "win", concept: "Lucena position",
+        return { pieces, stm: "w", expect: "win", concept: "Lucena position", ending: 53,
           note: "White's king is in front of the pawn and the black king is cut off: the Lucena position, won by building a bridge." };
       }
       return { pieces, stm: "w", expect: null,
@@ -274,12 +274,14 @@ function randomiseOrientation(pieces, stm) {
   return { pieces: out, stm: flipColours ? (stm === "w" ? "b" : "w") : stm };
 }
 
+const DEFAULT_ENDING = { square: 1, sixth: 2, keysquares: 3, rookpawn: 4, rookvpawn: 21, kbnk: 93, outside: 90 };
+
 function generatePosition(generator) {
   for (let i = 0; i < 500; i++) {
     const g = generator.make();
     const { pieces, stm } = randomiseOrientation(g.pieces, g.stm);
     const board = Chess.build(pieces, stm);
-    if (board && !Chess.weakSideCanCapture(board, stm)) return { board, stm, fen: Chess.toFen(board, stm), concept: g.concept || generator.concept, note: g.note, expect: g.expect, id: generator.id };
+    if (board && !Chess.weakSideCanCapture(board, stm)) return { board, stm, fen: Chess.toFen(board, stm), concept: g.concept || generator.concept, note: g.note, expect: g.expect, id: generator.id, ending: g.ending ?? DEFAULT_ENDING[generator.id] };
   }
   throw new Error("Could not generate a legal position for " + generator.id);
 }
