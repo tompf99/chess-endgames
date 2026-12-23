@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Endgame Trainer</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <main>
@@ -20,13 +20,15 @@
   <div id="feedback" hidden>
     <p id="verdict"></p>
     <p id="detail"></p>
-    <a id="lichess" target="_blank" rel="noopener">Play this position on Lichess</a>
-    <button id="next">Next position</button>
+    <div class="actions">
+      <a id="lichess" target="_blank" rel="noopener">Play on Lichess</a>
+      <button id="next">Next position</button>
+    </div>
   </div>
   <p class="note">Positions are generated from endgame rules; results come from the Lichess tablebase.</p>
 </main>
-<script src="chess.js?v=3"></script>
-<script src="generators.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="chess.js?v=4"></script>
+<script src="generators.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

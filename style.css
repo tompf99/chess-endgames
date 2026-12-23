@@ -1,6 +1,19 @@
 body{font-family:system-ui,sans-serif;background:#262421;color:#eee;margin:0;display:flex;justify-content:center}
-main{width:min(92vw,480px);padding:1rem 0;text-align:center}
-#board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));aspect-ratio:1;border:2px solid #555;container-type:inline-size}
+main{width:min(100vw,480px);box-sizing:border-box;height:100vh;height:100dvh;padding:.4rem .5rem;text-align:center;display:flex;flex-direction:column;align-items:center;overflow:hidden}
+h1{font-size:1.1rem;margin:0 0 .15rem}
+#status{font-size:.85rem;color:#bbb}
+#turn{margin:.3rem 0;font-size:.95rem;min-height:1.2em}
+#turn button{padding:.2rem .6rem;margin:0 0 0 .4rem;font-size:.85rem}
+#answers{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;width:100%}
+#answers[hidden],#feedback[hidden]{display:none}
+#feedback{width:100%}
+#feedback p{margin:.15rem 0}
+#detail{font-size:.8rem;line-height:1.25;color:#ccc}
+#feedback .actions{display:flex;gap:.4rem;justify-content:center;margin-top:.3rem}
+#feedback .actions>*{flex:1;margin:0;padding:.55rem .4rem;font-size:.9rem;text-align:center}
+.note{display:none}
+/* Keep the board square and small enough that the controls below always fit on screen. */
+#board{width:min(100%,calc(100vh - 235px),calc(100dvh - 235px));min-width:200px;flex:none;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));aspect-ratio:1;border:2px solid #555;container-type:inline-size}
 .sq{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:10cqw;line-height:1}
 .sq>span:not(.coord){display:block;line-height:1}
 .coord{position:absolute;font-size:max(9px,2.4cqw);font-weight:bold;line-height:1;color:#000;opacity:.65}
@@ -8,9 +21,9 @@ main{width:min(92vw,480px);padding:1rem 0;text-align:center}
 .light{background:#f0d9b5;color:#000}.dark{background:#b58863;color:#000}
 .pw{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 2px #000}
 .pb{color:#000}
-button,#lichess{font-size:1rem;padding:.6rem 1rem;margin:.3rem;border-radius:6px;border:0;background:#629924;color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
+button,#lichess{font-size:1rem;padding:.7rem .3rem;margin:0;border-radius:6px;border:0;background:#629924;color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
 #answers button{background:#3b6ea5}
 #answers.locked button{opacity:.5;pointer-events:none}
-#verdict{font-size:1.3rem;font-weight:bold}
+#verdict{font-size:1.1rem;font-weight:bold}
 .ok{color:#8fd14f}.bad{color:#ff6b6b}
 .note{font-size:.8rem;color:#999}

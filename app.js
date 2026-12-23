@@ -37,7 +37,9 @@ function coord(kind, text) {
 }
 
 function pickGenerator() {
-  let pool = GENERATORS.filter(g => g.level === state.level);
+  // Mostly the current level, but often revisit easier ideas.
+  const easier = state.level > 1 && Math.random() < 0.4;
+  let pool = GENERATORS.filter(g => (easier ? g.level < state.level : g.level === state.level));
   if (pool.length > 1) pool = pool.filter(g => g.id !== state.lastGenerator);
   return pool[Math.floor(Math.random() * pool.length)];
 }
@@ -55,6 +57,7 @@ async function newPosition() {
 
 async function showPosition() {
   const token = ++state.token;
+  $("answers").hidden = false;
   $("answers").classList.add("locked");
   $("feedback").hidden = true;
   $("turn").textContent = "Generating position…";
@@ -99,7 +102,7 @@ function lichessUrl(p) {
 function answer(choice) {
   const p = state.current;
   const correct = choice === p.result;
-  $("answers").classList.add("locked");
+  $("answers").hidden = true;
   if (correct) {
     state.streak++;
     state.best = Math.max(state.best, state.streak);
@@ -116,7 +119,7 @@ function answer(choice) {
   const why = holds ? p.note : "The usual rule of thumb for this idea doesn't decide it here: the exact placement of the pieces matters.";
   $("detail").textContent = `${p.concept}: ${p.result === "draw" ? "a draw" : LABEL[p.result]} (Lichess tablebase). ${why}`;
   $("lichess").href = url;
-  $("lichess").textContent = `Play it on Lichess as ${color === "white" ? "White" : "Black"}`;
+  $("lichess").textContent = `Play as ${color === "white" ? "White" : "Black"}`;
   $("feedback").hidden = false;
   updateStatus();
 }
