@@ -46,3 +46,60 @@ GENERATORS.push(
     },
   },
 );
+
+// Second batch.
+const dark = (f, r) => (f + r) % 2 === 0;
+const oppBishop = (b1) => { let b; do { b = anySquare(); } while (dark(b.f, b.r) === dark(b1.f, b1.r)); return b; };
+
+GENERATORS.push(
+  {
+    id: "ocb6", level: 5, concept: "Opposite bishops, pawns on the sixth",
+    make() {
+      const pf = rnd(1, 5), wb = anySquare(), bb = oppBishop(wb);
+      return { pieces: [P("K", { f: pf + rnd(0, 1), r: rnd(3, 5) }), P("B", wb), P("P", { f: pf, r: 5 }), P("P", { f: pf + 1, r: 5 }), P("k", { f: rnd(0, 7), r: rnd(6, 7) }), P("b", bb)], stm: "w", ending: 41, expect: "win",
+        note: "Connected pawns on the sixth rank with opposite bishops: the pawns are so far advanced that the defence usually collapses." };
+    },
+  },
+  {
+    id: "ocb1file", level: 5, concept: "Opposite bishops, pawns one file apart",
+    make() {
+      const pf = rnd(0, 5), wb = anySquare(), bb = oppBishop(wb), pr = rnd(3, 4);
+      return { pieces: [P("K", { f: pf + 1, r: pr + 1 }), P("B", wb), P("P", { f: pf, r: pr }), P("P", { f: pf + 2, r: pr }), P("k", { f: pf + 1, r: 7 }), P("b", bb)], stm: pick(["w", "b"]), ending: 44, expect: "draw",
+        note: "Pawns separated by one file are easy for the defending king and bishop to blockade." };
+    },
+  },
+  {
+    id: "bvnp", level: 4, concept: "Bishop vs knight and pawn",
+    make() {
+      const rookPawn = Math.random() < 0.4, pf = rookPawn ? pick([0, 7]) : rnd(2, 5);
+      return { pieces: [P("K", anySquare()), P("B", anySquare()), P("k", near(pf, 4, 2)), P("n", near(pf, 4, 2)), P("p", { f: pf, r: rnd(3, 4) })], stm: "w", ending: rookPawn ? 38 : 37, expect: "draw",
+        note: "The knight and king together can blockade the pawn; the bishop alone cannot force the win." };
+    },
+  },
+  {
+    id: "rbvr", level: 5, concept: "Rook + bishop vs rook, second-rank defence",
+    make() {
+      return { pieces: [P("K", anySquare()), P("R", anySquare()), P("B", anySquare()), P("k", { f: rnd(0, 7), r: 7 }), P("r", { f: rnd(0, 7), r: 6 })], stm: pick(["w", "b"]), ending: 96, expect: "draw",
+        note: "Defending with the king on the back rank and the rook on the second rank is the standard drawing set-up against rook and bishop." };
+    },
+  },
+  {
+    id: "rvnedge", level: 5, concept: "Rook vs knight on the edge",
+    make() {
+      const f = rnd(2, 5);
+      return { pieces: [P("k", { f: f + rnd(-1, 1), r: 7 }), P("n", { f: f + rnd(-1, 1), r: rnd(5, 6) }), P("R", anySquare()), P("K", anySquare())], stm: "w", ending: 8, expect: "draw",
+        note: "Away from the corners the knight and king protect each other, and the rook cannot make progress." };
+    },
+  },
+  {
+    id: "blocked", level: 3, concept: "Blocked pawns and key squares",
+    make() {
+      const pf = rnd(1, 6), pr = rnd(3, 4), stm = pick(["w", "b"]);
+      const attack = Math.random() < 0.5;
+      const wk = attack ? { f: pf + rnd(-1, 1), r: pr + 2 } : { f: rnd(0, 7), r: rnd(0, 2) };
+      const bk = attack ? { f: pf + rnd(-3, 3), r: 7 } : { f: pf + rnd(-1, 1), r: pr + 2 };
+      return { pieces: [P("K", wk), P("P", { f: pf, r: pr }), P("p", { f: pf, r: pr + 1 }), P("k", bk)], stm, ending: 79, expect: attack ? "win" : "draw",
+        note: attack ? "The king reaches a key square next to the enemy pawn and wins it." : "With the white king far away and the black king defending its pawn, nothing is won." };
+    },
+  },
+);
