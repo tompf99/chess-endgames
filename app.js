@@ -24,7 +24,15 @@ function addSquare(board, r, f, piece) {
     span.textContent = GLYPH[piece.toLowerCase()];
     sq.appendChild(span);
   }
+  if (f === 0) sq.appendChild(coord("rank", 8 - r));
+  if (r === 7) sq.appendChild(coord("file", "abcdefgh"[f]));
   board.appendChild(sq);
+}
+function coord(kind, text) {
+  const el = document.createElement("span");
+  el.className = "coord " + kind;
+  el.textContent = text;
+  return el;
 }
 
 function pickPosition() {

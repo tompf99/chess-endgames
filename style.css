@@ -1,7 +1,10 @@
 body{font-family:system-ui,sans-serif;background:#262421;color:#eee;margin:0;display:flex;justify-content:center}
 main{width:min(92vw,480px);padding:1rem 0;text-align:center}
-#board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:2px solid #555}
-.sq{display:flex;align-items:center;justify-content:center;font-size:min(9vw,44px);line-height:1}
+#board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));aspect-ratio:1;border:2px solid #555;container-type:inline-size}
+.sq{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:10cqw;line-height:1}
+.sq>span:not(.coord){display:block;line-height:1}
+.coord{position:absolute;font-size:max(9px,2.4cqw);font-weight:bold;line-height:1;color:#000;opacity:.65}
+.coord.rank{top:3%;left:5%}.coord.file{bottom:3%;right:5%}
 .light{background:#f0d9b5;color:#000}.dark{background:#b58863;color:#000}
 .pw{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 2px #000}
 .pb{color:#000}
