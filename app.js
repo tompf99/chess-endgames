@@ -142,8 +142,8 @@ function answer(choice) {
   $("verdict").className = correct ? "ok" : "bad";
   const { color, url } = lichessUrl(p);
   const holds = !p.expect || (p.expect === "draw") === (p.result === "draw");
+  const tag = p.ending && holds ? `Ending #${p.ending}, ${ENDINGS[p.ending]}` : p.concept;
   const why = holds ? p.note : "The usual rule of thumb for this idea doesn't decide it here: the exact placement of the pieces matters.";
-  const tag = p.ending ? `Ending #${p.ending}, ${ENDINGS[p.ending]}` : p.concept;
   $("detail").textContent = `${tag}: ${p.result === "draw" ? "a draw" : LABEL[p.result]} (Lichess tablebase). ${why}`;
   $("lichess").href = url;
   $("lichess").textContent = `Play as ${color === "white" ? "White" : "Black"}`;
