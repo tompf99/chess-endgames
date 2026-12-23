@@ -1,7 +1,8 @@
-const MAX_LEVEL = Math.max(...POSITIONS.map(p => p.level));
+const MAX_LEVEL = Math.max(...GENERATORS.map(g => g.level));
+const VALUE = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 0 };
 const GLYPH = { K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙", k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
 const $ = id => document.getElementById(id);
-const state = { level: 1, streak: 0, best: +(localStorage.best || 0), seen: new Set(), current: null };
+const state = { level: 1, streak: 0, best: +(localStorage.best || 0), lastGenerator: null, current: null, token: 0 };
 
 function renderBoard(fen) {
   const board = $("board");
@@ -35,22 +36,44 @@ function coord(kind, text) {
   return el;
 }
 
-function pickPosition() {
-  let pool = POSITIONS.filter(p => p.level === state.level && !state.seen.has(p.id));
-  if (!pool.length) { state.seen = new Set([...state.seen].filter(id => POSITIONS.find(p => p.id === id).level !== state.level)); pool = POSITIONS.filter(p => p.level === state.level); }
-  if (pool.length > 1 && state.current) pool = pool.filter(p => p.id !== state.current.id);
+function pickGenerator() {
+  let pool = GENERATORS.filter(g => g.level === state.level);
+  if (pool.length > 1) pool = pool.filter(g => g.id !== state.lastGenerator);
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
-function showPosition() {
-  state.current = pickPosition();
-  state.seen.add(state.current.id);
-  renderBoard(state.current.fen);
-  const side = state.current.fen.split(" ")[1] === "w" ? "White" : "Black";
-  $("turn").textContent = `${side} to move`;
-  $("answers").classList.remove("locked");
+// Generate a position from a rule, then ask the tablebase for the true result.
+async function newPosition() {
+  const generator = pickGenerator();
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const pos = generatePosition(generator);
+    const result = await Chess.tablebaseResult(pos.fen);
+    if (result) { state.lastGenerator = generator.id; return { ...pos, result }; }
+  }
+  throw new Error("No clear-cut position found");
+}
+
+async function showPosition() {
+  const token = ++state.token;
+  $("answers").classList.add("locked");
   $("feedback").hidden = true;
+  $("turn").textContent = "Generating position…";
   updateStatus();
+  try {
+    const pos = await newPosition();
+    if (token !== state.token) return;
+    state.current = pos;
+    renderBoard(pos.fen);
+    $("turn").textContent = `${pos.stm === "w" ? "White" : "Black"} to move`;
+    $("answers").classList.remove("locked");
+  } catch (e) {
+    if (token !== state.token) return;
+    $("turn").textContent = "Couldn't reach the Lichess tablebase. ";
+    const retry = document.createElement("button");
+    retry.textContent = "Retry";
+    retry.onclick = showPosition;
+    $("turn").appendChild(retry);
+  }
 }
 
 function updateStatus() {
@@ -59,9 +82,17 @@ function updateStatus() {
   $("best").textContent = state.best;
 }
 
+// For a draw the user plays the side with less material (the defender).
+function weakerSide(board, stm) {
+  let diff = 0;
+  for (const p of board) if (p) diff += (p === p.toUpperCase() ? 1 : -1) * VALUE[p.toUpperCase()];
+  if (diff === 0) return stm === "w" ? "black" : "white";
+  return diff > 0 ? "black" : "white";
+}
+
 const LABEL = { white: "White wins", black: "Black wins", draw: "a draw" };
 function lichessUrl(p) {
-  const color = p.result === "draw" ? (p.strong === "white" ? "black" : "white") : p.result;
+  const color = p.result === "draw" ? weakerSide(p.board, p.stm) : p.result;
   return { color, url: `https://lichess.org/?fen=${encodeURIComponent(p.fen)}&color=${color}#ai` };
 }
 
@@ -81,7 +112,9 @@ function answer(choice) {
   $("verdict").textContent = correct ? "Correct!" : "Not quite.";
   $("verdict").className = correct ? "ok" : "bad";
   const { color, url } = lichessUrl(p);
-  $("detail").textContent = `${p.title}: the result is ${p.result === "draw" ? "a draw" : LABEL[p.result]}.`;
+  const holds = !p.expect || (p.expect === "draw") === (p.result === "draw");
+  const why = holds ? p.note : "The usual rule of thumb for this idea doesn't decide it here: the exact placement of the pieces matters.";
+  $("detail").textContent = `${p.concept}: ${p.result === "draw" ? "a draw" : LABEL[p.result]} (Lichess tablebase). ${why}`;
   $("lichess").href = url;
   $("lichess").textContent = `Play it on Lichess as ${color === "white" ? "White" : "Black"}`;
   $("feedback").hidden = false;
