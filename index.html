@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Endgame Trainer</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>Endgame Trainer</h1>
+  <div id="status">Level <span id="level">1</span> · Streak <span id="streak">0</span> · Best <span id="best">0</span></div>
+  <div id="board" aria-label="Chess position"></div>
+  <p id="turn"></p>
+  <div id="answers">
+    <button data-answer="white">White wins</button>
+    <button data-answer="draw">Draw</button>
+    <button data-answer="black">Black wins</button>
+  </div>
+  <div id="feedback" hidden>
+    <p id="verdict"></p>
+    <p id="detail"></p>
+    <a id="lichess" target="_blank" rel="noopener">Play this position on Lichess</a>
+    <button id="next">Next position</button>
+  </div>
+  <p class="note">Positions are classic theoretical endgames.</p>
+</main>
+<script src="positions.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+body{font-family:system-ui,sans-serif;background:#262421;color:#eee;margin:0;display:flex;justify-content:center}
+main{width:min(92vw,480px);padding:1rem 0;text-align:center}
+#board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:2px solid #555}
+.sq{display:flex;align-items:center;justify-content:center;font-size:min(9vw,44px);line-height:1}
+.light{background:#f0d9b5;color:#000}.dark{background:#b58863;color:#000}
+.pw{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 2px #000}
+.pb{color:#000}
+button,#lichess{font-size:1rem;padding:.6rem 1rem;margin:.3rem;border-radius:6px;border:0;background:#629924;color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
+#answers button{background:#3b6ea5}
+#answers.locked button{opacity:.5;pointer-events:none}
+#verdict{font-size:1.3rem;font-weight:bold}
+.ok{color:#8fd14f}.bad{color:#ff6b6b}
+.note{font-size:.8rem;color:#999}
