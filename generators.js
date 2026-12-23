@@ -154,7 +154,7 @@ function generatePosition(generator) {
     const g = generator.make();
     const { pieces, stm } = randomiseOrientation(g.pieces, g.stm);
     const board = Chess.build(pieces, stm);
-    if (board) return { board, stm, fen: Chess.toFen(board, stm), concept: g.concept || generator.concept, note: g.note, expect: g.expect, id: generator.id };
+    if (board && !Chess.weakSideCanCapture(board, stm)) return { board, stm, fen: Chess.toFen(board, stm), concept: g.concept || generator.concept, note: g.note, expect: g.expect, id: generator.id };
   }
   throw new Error("Could not generate a legal position for " + generator.id);
 }

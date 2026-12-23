@@ -10,24 +10,52 @@ const Chess = (() => {
   const KNIGHT = [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]];
   const KING = [...DIRS.R, ...DIRS.B];
 
+  // Does the piece on square index i attack (f, r)? Ignores pins.
+  function pieceAttacks(board, i, f, r) {
+    const piece = board[i], white = isWhite(piece);
+    const pf = i % 8, pr = Math.floor(i / 8), t = piece.toUpperCase();
+    const df = f - pf, dr = r - pr;
+    if (t === "P") return Math.abs(df) === 1 && dr === (white ? 1 : -1);
+    if (t === "N") return KNIGHT.some(([a, b]) => a === df && b === dr);
+    if (t === "K") return Math.max(Math.abs(df), Math.abs(dr)) === 1;
+    for (const [a, b] of t === "Q" ? KING : DIRS[t]) {
+      let x = pf + a, y = pr + b;
+      while (onBoard(x, y)) {
+        if (x === f && y === r) return true;
+        if (board[idx(x, y)]) break;
+        x += a; y += b;
+      }
+    }
+    return false;
+  }
+
   function attacked(board, f, r, byWhite) {
     for (let i = 0; i < 64; i++) {
-      const piece = board[i];
-      if (!piece || isWhite(piece) !== byWhite) continue;
-      const pf = i % 8, pr = Math.floor(i / 8), t = piece.toUpperCase();
-      const df = f - pf, dr = r - pr;
-      if (t === "P" && Math.abs(df) === 1 && dr === (byWhite ? 1 : -1)) return true;
-      if (t === "N" && KNIGHT.some(([a, b]) => a === df && b === dr)) return true;
-      if (t === "K" && Math.max(Math.abs(df), Math.abs(dr)) === 1) return true;
-      const dirs = t === "Q" ? KING : DIRS[t];
-      if (!dirs) continue;
-      for (const [a, b] of dirs) {
-        let x = pf + a, y = pr + b;
-        while (onBoard(x, y)) {
-          if (x === f && y === r) return true;
-          if (board[idx(x, y)]) break;
-          x += a; y += b;
-        }
+      if (board[i] && isWhite(board[i]) === byWhite && pieceAttacks(board, i, f, r)) return true;
+    }
+    return false;
+  }
+
+  const VALUE = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 0 };
+
+  // True if the weaker side (by material) is to move and can legally capture any enemy piece or pawn,
+  // which would make the position trivial.
+  function weakSideCanCapture(board, stm) {
+    let diff = 0;
+    for (const p of board) if (p) diff += (isWhite(p) ? 1 : -1) * VALUE[p.toUpperCase()];
+    if (diff === 0 || (diff > 0) === (stm === "w")) return false; // equal material, or the mover is the strong side
+    const weakWhite = stm === "w";
+    for (let from = 0; from < 64; from++) {
+      const mover = board[from];
+      if (!mover || isWhite(mover) !== weakWhite) continue;
+      for (let to = 0; to < 64; to++) {
+        const target = board[to];
+        if (!target || isWhite(target) === weakWhite || target.toUpperCase() === "K") continue;
+        if (!pieceAttacks(board, from, to % 8, Math.floor(to / 8))) continue;
+        const after = board.slice();
+        after[to] = mover; after[from] = null;
+        const k = after.indexOf(weakWhite ? "K" : "k");
+        if (!attacked(after, k % 8, Math.floor(k / 8), !weakWhite)) return true;
       }
     }
     return false;
@@ -84,5 +112,5 @@ const Chess = (() => {
     }
   }
 
-  return { build, toFen, tablebaseResult, idx };
+  return { build, toFen, tablebaseResult, idx, weakSideCanCapture };
 })();
