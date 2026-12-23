@@ -98,8 +98,9 @@ const Chess = (() => {
   async function tablebaseResult(fen) {
     if (!cache.has(fen)) {
       const res = await fetch("https://tablebase.lichess.ovh/standard?fen=" + encodeURIComponent(fen));
-      if (!res.ok) throw new Error("Tablebase request failed (" + res.status + ")");
-      cache.set(fen, (await res.json()).category);
+      if (res.status === 400) cache.set(fen, "illegal");
+      else if (!res.ok) throw new Error("Tablebase request failed (" + res.status + ")");
+      else cache.set(fen, (await res.json()).category);
     }
     const stm = fen.split(" ")[1];
     const other = stm === "w" ? "black" : "white";
@@ -112,5 +113,19 @@ const Chess = (() => {
     }
   }
 
-  return { build, toFen, tablebaseResult, idx, weakSideCanCapture };
+  // Parses a FEN into a board array (index = file + 8 * rank) and side to move.
+  function fromFen(fen) {
+    const [placement, stm] = fen.split(" ");
+    const board = new Array(64).fill(null);
+    placement.split("/").forEach((row, i) => {
+      let f = 0;
+      for (const ch of row) {
+        if (/\d/.test(ch)) f += +ch;
+        else board[idx(f++, 7 - i)] = ch;
+      }
+    });
+    return { board, stm };
+  }
+
+  return { fromFen, build, toFen, tablebaseResult, idx, weakSideCanCapture };
 })();

@@ -2,7 +2,7 @@ const MAX_LEVEL = Math.max(...GENERATORS.map(g => g.level));
 const VALUE = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 0 };
 const GLYPH = { K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙", k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
 const $ = id => document.getElementById(id);
-const state = { level: 1, streak: 0, best: +(localStorage.best || 0), lastGenerator: null, current: null, token: 0 };
+const state = { level: 1, streak: 0, best: +(localStorage.best || 0), lastGenerator: null, book: [], current: null, token: 0 };
 
 function renderBoard(fen) {
   const board = $("board");
@@ -45,7 +45,27 @@ function pickGenerator() {
 }
 
 // Generate a position from a rule, then ask the tablebase for the true result.
+async function newBookPosition() {
+  const easier = state.level > 1 && Math.random() < 0.4;
+  const levelOf = p => Math.min(5, Math.max(1, p.men - 2)); // fewer pieces = easier
+  let pool = state.book.filter(p => (easier ? levelOf(p) < state.level : levelOf(p) <= state.level));
+  for (let attempt = 0; attempt < 6 && pool.length; attempt++) {
+    const entry = pool[Math.floor(Math.random() * pool.length)];
+    pool = pool.filter(p => p !== entry);
+    const result = await Chess.tablebaseResult(entry.fen);
+    if (!result) continue;
+    const { board, stm } = Chess.fromFen(entry.fen);
+    return { board, stm, fen: entry.fen, result, concept: entry.title, id: "book",
+      note: "Starting position from a Lichess study of the book 100 Endgames You Must Know." };
+  }
+  return null;
+}
+
 async function newPosition() {
+  if (state.book.length && Math.random() < 0.5) {
+    const book = await newBookPosition();
+    if (book) return book;
+  }
   const generator = pickGenerator();
   for (let attempt = 0; attempt < 8; attempt++) {
     const pos = generatePosition(generator);
@@ -127,3 +147,4 @@ function answer(choice) {
 document.querySelectorAll("#answers button").forEach(b => b.addEventListener("click", () => answer(b.dataset.answer)));
 $("next").addEventListener("click", showPosition);
 showPosition();
+loadBook().then(book => { state.book = book; });
