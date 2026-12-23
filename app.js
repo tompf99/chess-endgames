@@ -36,10 +36,27 @@ function coord(kind, text) {
   return el;
 }
 
+// Per position type: attempts, correct, current run; mastered types (5 in a row) rest for 100 cards.
+const MASTER_RUN = 5, REST_CARDS = 100;
+const stats = JSON.parse(localStorage.stats || '{"cards":0,"types":{}}');
+const typeKey = p => (p.id === "book" ? "book:" + p.concept : p.id);
+const resting = key => { const t = stats.types[key]; return !!t && t.run >= MASTER_RUN && stats.cards < t.hideUntil; };
+function recordAttempt(p, correct) {
+  stats.cards++;
+  const t = stats.types[typeKey(p)] ||= { attempts: 0, correct: 0, run: 0, hideUntil: 0 };
+  t.attempts++;
+  if (correct) { t.correct++; t.run++; } else t.run = 0;
+  if (t.run >= MASTER_RUN) t.hideUntil = stats.cards + REST_CARDS;
+  localStorage.stats = JSON.stringify(stats);
+  return t;
+}
+
 function pickGenerator() {
   // Mostly the current level, but often revisit easier ideas.
   const easier = state.level > 1 && Math.random() < 0.4;
-  let pool = GENERATORS.filter(g => (easier ? g.level < state.level : g.level === state.level));
+  const active = GENERATORS.filter(g => !resting(g.id));
+  let pool = active.filter(g => (easier ? g.level < state.level : g.level === state.level));
+  if (!pool.length) pool = active.length ? active : GENERATORS;
   if (pool.length > 1) pool = pool.filter(g => g.id !== state.lastGenerator);
   return pool[Math.floor(Math.random() * pool.length)];
 }
@@ -54,7 +71,7 @@ function bookEnding(title) {
 async function newBookPosition() {
   const easier = state.level > 1 && Math.random() < 0.4;
   const levelOf = p => Math.min(5, Math.max(1, p.men - 2)); // fewer pieces = easier
-  let pool = state.book.filter(p => (easier ? levelOf(p) < state.level : levelOf(p) <= state.level));
+  let pool = state.book.filter(p => !resting("book:" + p.title) && (easier ? levelOf(p) < state.level : levelOf(p) <= state.level));
   for (let attempt = 0; attempt < 6 && pool.length; attempt++) {
     const entry = pool[Math.floor(Math.random() * pool.length)];
     pool = pool.filter(p => p !== entry);
@@ -138,13 +155,14 @@ function answer(choice) {
     state.streak = 0;
     if (state.level > 1) state.level--;
   }
+  const t = recordAttempt(p, correct);
   $("verdict").textContent = correct ? "Correct!" : "Not quite.";
   $("verdict").className = correct ? "ok" : "bad";
   const { color, url } = lichessUrl(p);
   const holds = !p.expect || (p.expect === "draw") === (p.result === "draw");
   const tag = p.ending && holds ? `Ending #${p.ending}, ${ENDINGS[p.ending]}` : p.concept;
   const why = holds ? p.note : "The usual rule of thumb for this idea doesn't decide it here: the exact placement of the pieces matters.";
-  $("detail").textContent = `${tag}: ${p.result === "draw" ? "a draw" : LABEL[p.result]} (Lichess tablebase). ${why}`;
+  $("detail").textContent = `${tag}: ${p.result === "draw" ? "a draw" : LABEL[p.result]} (Lichess tablebase). ${why} [This type: ${t.correct}/${t.attempts} correct, ${t.run} in a row${t.run >= MASTER_RUN ? ", resting for 100 cards" : ""}]`;
   $("lichess").href = url;
   $("lichess").textContent = `Play as ${color === "white" ? "White" : "Black"}`;
   $("feedback").hidden = false;
