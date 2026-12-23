@@ -117,14 +117,19 @@ const GENERATORS = [
     },
   },
   {
-    id: "lucena", level: 5, concept: "Lucena position",
+    id: "lucena", level: 5, concept: "Rook and pawn on the seventh",
     make() {
-      const pf = rnd(1, 6), side = pick([-1, 1]), cut = Math.random() < 0.7;
-      const wk = { f: pf + side, r: 7 };
+      const pf = rnd(1, 6), side = pick([-1, 1]), cut = Math.random() < 0.7, front = Math.random() < 0.5;
+      const wk = { f: front ? pf : pf + side, r: 7 };
       const bkf = cut ? pf - side * rnd(2, 3) : pf - side;
-      return { pieces: [P("K", wk), P("R", anySquare()), P("P", { f: pf, r: 6 }), P("k", { f: bkf, r: 7 }), P("r", anySquare())], stm: "w", expect: cut ? "win" : null,
-        note: cut ? "The black king is cut off from the pawn, so White can build a bridge (Lucena) and win."
-                  : "The black king is not cut off, so the Lucena win may not be available." };
+      const pieces = [P("K", wk), P("R", anySquare()), P("P", { f: pf, r: 6 }), P("k", { f: bkf, r: 7 }), P("r", anySquare())];
+      if (front && cut) {
+        return { pieces, stm: "w", expect: "win", concept: "Lucena position",
+          note: "White's king is in front of the pawn and the black king is cut off: the Lucena position, won by building a bridge." };
+      }
+      return { pieces, stm: "w", expect: null,
+        note: front ? "White's king is in front of the pawn, but the black king is not cut off, so the Lucena win is not guaranteed."
+                    : "The king is not in front of the pawn, so this is not the Lucena position itself. Whether White wins depends on reaching it or on tactics." };
     },
   },
 ];
@@ -145,7 +150,7 @@ function generatePosition(generator) {
     const g = generator.make();
     const { pieces, stm } = randomiseOrientation(g.pieces, g.stm);
     const board = Chess.build(pieces, stm);
-    if (board) return { board, stm, fen: Chess.toFen(board, stm), concept: generator.concept, note: g.note, expect: g.expect, id: generator.id };
+    if (board) return { board, stm, fen: Chess.toFen(board, stm), concept: g.concept || generator.concept, note: g.note, expect: g.expect, id: generator.id };
   }
   throw new Error("Could not generate a legal position for " + generator.id);
 }
